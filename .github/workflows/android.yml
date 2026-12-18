@@ -1,0 +1,40 @@
+
+name: Crear APK de H
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [principal]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Preparar proyecto
+        run: |
+          mkdir proyecto
+          find . -maxdepth 1 -name '*.zip' -exec unzip -oq {} -d proyecto \;
+          find proyecto -name settings.gradle -print -quit > ruta.txt
+          test -s ruta.txt
+          echo "PROYECTO=$(dirname "$(cat ruta.txt)")" >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar APK
+        run: gradle -p "$PROYECTO" assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: H-APK
+          path: proyecto/**/build/outputs/apk/debug/*.apk
